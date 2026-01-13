@@ -1,0 +1,159 @@
+--====================================
+-- Sauzasama Fast Flag FINAL --
+--====================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LP = Players.LocalPlayer
+
+--====================================
+-- 起動メッセージ
+--====================================
+do
+    local gui = Instance.new("ScreenGui")
+    gui.ResetOnSpawn = false
+    gui.Parent = LP:WaitForChild("PlayerGui")
+
+    local msg = Instance.new("TextLabel")
+    msg.Parent = gui
+    msg.Size = UDim2.fromScale(0.5,0.1)
+    msg.Position = UDim2.fromScale(0.25,0.45)
+    msg.BackgroundTransparency = 1
+    msg.Text = "✨Sauzasama Fast Flag✨"
+    msg.TextScaled = true
+    msg.Font = Enum.Font.GothamBold
+    msg.TextColor3 = Color3.fromRGB(255,255,255)
+    msg.TextStrokeTransparency = 0.5
+
+    spawn(function()
+        task.wait(5)
+        for i=0,1,0.05 do
+            msg.TextTransparency = i
+            task.wait(0.05)
+        end
+        msg:Destroy()
+    end)
+end
+
+--====================================
+-- FPS表示
+--====================================
+do
+    local fpsGui = Instance.new("ScreenGui")
+    fpsGui.ResetOnSpawn = false
+    fpsGui.Parent = LP.PlayerGui
+
+    local fpsText = Instance.new("TextLabel")
+    fpsText.Parent = fpsGui
+    fpsText.Size = UDim2.fromOffset(220,60)
+    fpsText.Position = UDim2.fromOffset(12,12)
+    fpsText.BackgroundTransparency = 1
+    fpsText.TextXAlignment = Enum.TextXAlignment.Left
+    fpsText.TextYAlignment = Enum.TextYAlignment.Top
+    fpsText.Font = Enum.Font.Arcade
+    fpsText.TextSize = 36
+    fpsText.TextColor3 = Color3.fromRGB(235,235,235)
+    fpsText.Text = "FPS: 0"
+
+    local frames,last = 0,os.clock()
+    RunService.RenderStepped:Connect(function()
+        frames += 1
+        if os.clock() - last >= 0.5 then
+            fpsText.Text = "FPS: "..frames*2
+            frames = 0
+            last = os.clock()
+        end
+    end)
+end
+
+--====================================
+-- 粘土化処理（見た目だけ）
+--====================================
+local function forceClay(part)
+    if not part:IsA("BasePart") then return end
+    part.Material = Enum.Material.SmoothPlastic
+    part.Reflectance = 0
+    part.CastShadow = false
+    if part.Material == Enum.Material.Neon then
+        part.Material = Enum.Material.SmoothPlastic
+    end
+end
+
+local function nerfEffect(obj)
+    if obj:IsA("ParticleEmitter") then
+        obj.Rate = 1
+        obj.Lifetime = NumberRange.new(0.05)
+        obj.Speed = NumberRange.new(0)
+        obj.LightInfluence = 0
+        obj.LightEmission = 0
+        obj.Transparency = NumberSequence.new(0.85)
+    end
+    if obj:IsA("Beam") or obj:IsA("Trail") then
+        pcall(function()
+            obj.Transparency = NumberSequence.new(0.9)
+        end)
+    end
+    if obj:IsA("Decal") or obj:IsA("Texture") then
+        obj.Transparency = 1
+    end
+    if obj:IsA("SurfaceAppearance") then
+        obj:Destroy()
+    end
+end
+
+local function handleTool(tool)
+    for _, v in ipairs(tool:GetDescendants()) do
+        forceClay(v)
+        nerfEffect(v)
+    end
+    tool.DescendantAdded:Connect(function(v)
+        task.wait()
+        forceClay(v)
+        nerfEffect(v)
+    end)
+end
+
+local function watchCharacter(char)
+    for _, t in ipairs(char:GetChildren()) do
+        if t:IsA("Tool") then
+            handleTool(t)
+        end
+    end
+    char.ChildAdded:Connect(function(obj)
+        if obj:IsA("Tool") then
+            task.wait()
+            handleTool(obj)
+        end
+    end)
+end
+
+if LP.Character then
+    task.spawn(function()
+        watchCharacter(LP.Character)
+    end)
+end
+
+LP.CharacterAdded:Connect(function(char)
+    task.spawn(function()
+        task.wait(0.2)
+        watchCharacter(char)
+    end)
+end)
+
+-- パーツ全体にも適用
+for _, v in ipairs(workspace:GetDescendants()) do
+    if v:IsA("BasePart") then
+        forceClay(v)
+    end
+    nerfEffect(v)
+end
+
+workspace.DescendantAdded:Connect(function(v)
+    task.wait()
+    if v:IsA("BasePart") then
+        forceClay(v)
+    end
+    nerfEffect(v)
+end)
+
+print("Sauzasama Fast Flag FINAL | Pure Clay Graphics | FPS & Startup Message | No Game Interference")
